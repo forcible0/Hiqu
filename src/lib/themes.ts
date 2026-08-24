@@ -125,13 +125,5 @@ export function applyTheme(themeId: string) {
     "--color-hiqu-icon-muted",
     theme.id === "midnight" ? "#b4bcc8" : c.muted,
   );
-  root.style.setProperty(
-    "--color-hiqu-reply-highlight",
-    theme.id === "midnight" ? "rgba(90, 163, 201, 0.1)" : "rgba(88, 101, 242, 0.08)",
-  );
-  root.style.setProperty(
-    "--color-hiqu-reply-highlight-hover",
-    theme.id === "midnight" ? "rgba(90, 163, 201, 0.14)" : "rgba(88, 101, 242, 0.12)",
-  );
   root.style.setProperty("--color-hiqu-message-hover", theme.id === "midnight" ? "rgba(0,0,0,0.1)" : "rgba(255,255,255,0.03)");
 }

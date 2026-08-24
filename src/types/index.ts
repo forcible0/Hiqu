@@ -1,6 +1,7 @@
 export type Status = "online" | "idle" | "dnd" | "offline";
 export type Theme = "dark" | "light" | "ash" | "onyx" | "midnight";
 export type Language = "tr" | "en";
+export type ServerRole = "owner" | "moderator" | "member";
 
 export interface UserSettings {
   theme: Theme;
@@ -46,6 +47,7 @@ export interface Server {
   description?: string;
   inviteCode: string;
   ownerId: string;
+  myRole?: ServerRole;
 }
 
 export interface Channel {
@@ -70,6 +72,7 @@ export interface MessageReaction {
 export interface Message {
   id: string;
   authorId: string;
+  author?: User;
   content: string;
   timestamp: string;
   createdAt?: number;
@@ -100,7 +103,8 @@ export interface GroupDm {
   id: string;
   name: string;
   icon: string;
-  members: User[];
+  members: (User & { role?: ServerRole })[];
+  myRole?: ServerRole;
 }
 
 export interface UserProfileDetails {

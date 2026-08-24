@@ -50,6 +50,16 @@ export function EmojiGifPicker({
     return () => document.removeEventListener("mousedown", close);
   }, [open, onClose, anchorRef]);
 
+  // Error boundary wrapper
+  useEffect(() => {
+    const handleError = (e: ErrorEvent) => {
+      console.error('Emoji picker error:', e.error);
+      onClose();
+    };
+    window.addEventListener('error', handleError);
+    return () => window.removeEventListener('error', handleError);
+  }, [onClose]);
+
   useEffect(() => {
     if (open && tab === "gif" && !emojiOnly) {
       searchRef.current?.focus();
@@ -60,9 +70,31 @@ export function EmojiGifPicker({
     setLoading(true);
     setError(null);
     try {
-      const results = query.trim()
-        ? await api.searchGifs(query.trim())
-        : await api.fetchTrendingGifs();
+      const apiKey = import.meta.env.VITE_GIPHY_API_KEY;
+      if (!apiKey) {
+        throw new Error("GIPHY API key bulunamadı");
+      }
+
+      const endpoint = query.trim()
+        ? `https://api.giphy.com/v1/gifs/search?api_key=${apiKey}&q=${encodeURIComponent(query.trim())}&limit=20&rating=g`
+        : `https://api.giphy.com/v1/gifs/trending?api_key=${apiKey}&limit=20&rating=g`;
+
+      const response = await fetch(endpoint);
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || 'GIF yüklenemedi');
+      }
+
+      const results = data.data.map((gif: any) => ({
+        id: gif.id,
+        title: gif.title || 'GIF',
+        url: gif.images.original.url,
+        previewUrl: gif.images.fixed_height.url,
+        width: gif.images.original.width,
+        height: gif.images.original.height,
+      }));
+
       setGifs(results);
     } catch (err) {
       setError(err instanceof Error ? err.message : "GIF yüklenemedi");
@@ -131,10 +163,7 @@ export function EmojiGifPicker({
 
       {activeTab === "gif" && !emojiOnly && (
         <>
-          <form
-            onSubmit={handleSearchSubmit}
-            className="flex shrink-0 items-center gap-1.5 border-b border-hiqu-border/40 px-2 py-1.5"
-          >
+          <div className="flex shrink-0 items-center gap-1.5 border-b border-hiqu-border/40 px-2 py-1.5">
             <div className="flex min-w-0 flex-1 items-center gap-1.5 rounded-md bg-hiqu-panel px-2 py-1">
               <Search className="size-3.5 shrink-0 text-hiqu-muted" />
               <input
@@ -146,13 +175,14 @@ export function EmojiGifPicker({
               />
             </div>
             <button
-              type="submit"
+              type="button"
+              onClick={() => loadGifs(search)}
               disabled={loading}
               className="shrink-0 rounded-md bg-hiqu-accent px-2.5 py-1 text-xs font-semibold text-white hover:bg-hiqu-accent-hover disabled:opacity-50"
             >
               Ara
             </button>
-          </form>
+          </div>
 
           <div
             className="relative shrink-0 overflow-y-auto p-1.5"

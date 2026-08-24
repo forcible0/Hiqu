@@ -52,7 +52,6 @@ const userTabs: { id: SettingsTab; icon: typeof User; labelKey: string }[] = [
   { id: "appearance", icon: Palette, labelKey: "settings.appearance" },
   { id: "notifications", icon: Bell, labelKey: "settings.notifications" },
   { id: "privacy", icon: Lock, labelKey: "settings.privacy" },
-  { id: "language", icon: Globe, labelKey: "settings.language" },
 ];
 
 function isServerTab(tab: SettingsTab) {
@@ -78,7 +77,7 @@ export function SettingsPanel({
   const serverMode = isServerTab(initialTab);
   const [tab, setTab] = useState<SettingsTab>(initialTab);
   const [saved, setSaved] = useState(false);
-  const lang = account.settings.language;
+  const lang = account.settings?.language || "tr";
 
   const flash = () => {
     setSaved(true);
@@ -122,7 +121,7 @@ export function SettingsPanel({
                 ? lang === "tr"
                   ? "Sunucu Ayarları"
                   : "Server Settings"
-                : t(lang, "settings.title")}
+                : t(lang, "settings.title") || "Ayarlar"}
             </span>
             <button onClick={onClose} className="text-hiqu-muted hover:text-hiqu-text">
               <X className="size-5" />
@@ -232,6 +231,7 @@ export function SettingsPanel({
                 flash();
               }}
               onRegenerate={async () => onRegenerateInvite()}
+              onUploadImage={onUploadServerImage}
             />
           )}
           {tab === "server-appearance" && activeServer && (
@@ -742,15 +742,35 @@ function ServerOverviewSection({
   lang,
   onSave,
   onRegenerate,
+  onUploadImage,
 }: {
   server: ServerType;
   lang: UserSettings["language"];
   onSave: (d: { name?: string; description?: string }) => Promise<void>;
   onRegenerate: () => Promise<ServerType>;
+  onUploadImage: (kind: "icon" | "banner", dataUrl: string) => Promise<void>;
 }) {
   const [name, setName] = useState(server.name);
   const [description, setDescription] = useState(server.description ?? "");
   const [invite, setInvite] = useState(server.inviteCode);
+
+  const handleImageUpload = (kind: "icon" | "banner") => {
+    const input = document.createElement("input");
+    input.type = "file";
+    input.accept = "image/*";
+    input.onchange = async (e) => {
+      const file = (e.target as HTMLInputElement).files?.[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = (event) => {
+          const dataUrl = event.target?.result as string;
+          onUploadImage(kind, dataUrl);
+        };
+        reader.readAsDataURL(file);
+      }
+    };
+    input.click();
+  };
 
   return (
     <div className="max-w-lg">
@@ -762,17 +782,41 @@ function ServerOverviewSection({
         <Textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={4} />
       </Field>
       <Field label={t(lang, "settings.inviteCode")}>
+        <Input value={invite} readOnly className="font-mono tracking-widest" />
+      </Field>
+      <Field label="Sunucu Fotoğrafı">
         <div className="flex gap-2">
-          <Input value={invite} readOnly className="font-mono tracking-widest" />
+          <div className="h-16 w-16 rounded-full bg-hiqu-elevated overflow-hidden">
+            {server.icon ? (
+              <img src={server.icon} alt="Server Icon" className="h-full w-full object-cover" />
+            ) : (
+              <div className="flex h-full w-full items-center justify-center text-hiqu-muted">?</div>
+            )}
+          </div>
           <button
             type="button"
-            onClick={async () => {
-              const s = await onRegenerate();
-              setInvite(s.inviteCode);
-            }}
-            className="shrink-0 rounded-lg bg-hiqu-elevated px-3 text-sm hover:bg-hiqu-hover"
+            onClick={() => handleImageUpload("icon")}
+            className="rounded-lg bg-hiqu-elevated px-3 text-sm hover:bg-hiqu-hover"
           >
-            {t(lang, "settings.regenerateInvite")}
+            Fotoğraf Yükle
+          </button>
+        </div>
+      </Field>
+      <Field label="Banner">
+        <div className="flex gap-2">
+          <div className="h-16 w-32 rounded bg-hiqu-elevated overflow-hidden">
+            {server.banner ? (
+              <img src={server.banner} alt="Server Banner" className="h-full w-full object-cover" />
+            ) : (
+              <div className="flex h-full w-full items-center justify-center text-hiqu-muted">Banner</div>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={() => handleImageUpload("banner")}
+            className="rounded-lg bg-hiqu-elevated px-3 text-sm hover:bg-hiqu-hover"
+          >
+            Banner Yükle
           </button>
         </div>
       </Field>

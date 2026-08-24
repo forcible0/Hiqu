@@ -77,14 +77,14 @@ export function ServerSidebar({
       <button
         onClick={onCreateServer}
         title="Sunucu Oluştur"
-        className="flex size-12 items-center justify-center rounded-2xl bg-hiqu-elevated text-hiqu-online transition-all hover:rounded-xl hover:bg-hiqu-online hover:text-white"
+        className="flex size-12 items-center justify-center rounded-2xl bg-hiqu-elevated text-hiqu-accent transition-all hover:rounded-xl hover:bg-hiqu-accent hover:text-white"
       >
         <Plus className="size-6" />
       </button>
       <button
         onClick={onJoinServer}
         title="Sunucuya Katıl"
-        className="flex size-12 items-center justify-center rounded-2xl bg-hiqu-elevated text-hiqu-online transition-all hover:rounded-xl hover:bg-hiqu-online hover:text-white"
+        className="flex size-12 items-center justify-center rounded-2xl bg-hiqu-elevated text-hiqu-accent transition-all hover:rounded-xl hover:bg-hiqu-accent hover:text-white"
       >
         <Compass className="size-5" />
       </button>

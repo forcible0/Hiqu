@@ -202,6 +202,7 @@ interface ServerSidebarPanelProps {
   activeChannelId: string | null;
   currentUser: AccountUser;
   isOwner: boolean;
+  isModerator: boolean;
   onSelectChannel: (id: string) => void;
   onCreateChannel: () => void;
   onServerSettings: () => void;
@@ -218,6 +219,7 @@ export function ServerSidebarPanel({
   activeChannelId,
   currentUser,
   isOwner,
+  isModerator,
   onSelectChannel,
   onCreateChannel,
   onServerSettings,
@@ -250,10 +252,12 @@ export function ServerSidebarPanel({
             server={server}
             userId={currentUser.id}
             isOwner={isOwner}
+            isModerator={isModerator}
             bannerMode={!!server.banner}
+            onServerSettings={onServerSettings}
             onLeaveServer={onLeaveServer}
           />
-          {isOwner && (
+          {isModerator && (
             <button
               onClick={onServerSettings}
               className={`shrink-0 rounded p-1 transition-colors ${
@@ -272,7 +276,7 @@ export function ServerSidebarPanel({
       <div className="flex-1 overflow-y-auto p-2">
         <div className="mb-1 flex items-center justify-between px-2">
           <span className="text-xs font-semibold uppercase text-hiqu-muted">Metin Kanalları</span>
-          {isOwner && (
+          {isModerator && (
             <button onClick={onCreateChannel} className="text-hiqu-muted hover:text-hiqu-text">
               <Plus className="size-3.5" />
             </button>

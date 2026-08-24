@@ -3,6 +3,7 @@ import {
   ChevronRight,
   Copy,
   LogOut,
+  Settings,
   Shield,
   UserPlus,
   X,
@@ -22,7 +23,9 @@ interface ServerHeaderMenuProps {
   server: Server;
   userId: string;
   isOwner: boolean;
+  isModerator: boolean;
   bannerMode?: boolean;
+  onServerSettings: () => void;
   onLeaveServer: () => Promise<void>;
 }
 
@@ -30,7 +33,9 @@ export function ServerHeaderMenu({
   server,
   userId,
   isOwner,
+  isModerator,
   bannerMode,
+  onServerSettings,
   onLeaveServer,
 }: ServerHeaderMenuProps) {
   const [open, setOpen] = useState(false);
@@ -120,7 +125,7 @@ export function ServerHeaderMenu({
             >
               Gizlilik Ayarları
             </MenuItem>
-            {!isOwner && (
+            {!isModerator && (
               <>
                 <div className="my-1.5 border-t border-hiqu-border/50" />
                 <MenuItem

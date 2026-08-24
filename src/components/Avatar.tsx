@@ -10,13 +10,14 @@ const statusColors: Record<Status, string> = {
 interface AvatarProps {
   src: string;
   alt: string;
-  size?: "sm" | "md" | "lg" | "xl";
+  size?: "xs" | "sm" | "md" | "lg" | "xl";
   status?: Status;
   className?: string;
   statusBorderClass?: string;
 }
 
 const sizeClasses = {
+  xs: "size-4",
   sm: "size-8",
   md: "size-10",
   lg: "size-16",
@@ -24,6 +25,7 @@ const sizeClasses = {
 };
 
 const statusSizeClasses = {
+  xs: "size-1.5 border",
   sm: "size-2.5 border-[2px]",
   md: "size-3 border-[2.5px]",
   lg: "size-4 border-[3px]",

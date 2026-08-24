@@ -283,6 +283,13 @@ export async function createGroupDm(token: string, memberIds: string[], name?: s
   });
 }
 
+export async function updateGroupDm(token: string, groupId: string, name: string) {
+  return authed<GroupDm>(`/group-dms/${groupId}`, token, {
+    method: "PATCH",
+    body: JSON.stringify({ name }),
+  });
+}
+
 export async function fetchGroupDmMessages(token: string, groupId: string) {
   return authed<Message[]>(`/group-dms/${groupId}/messages`, token);
 }
@@ -316,6 +323,31 @@ export async function toggleMessageReaction(
     `/chats/${encodeURIComponent(chatId)}/messages/${encodeURIComponent(messageId)}/reactions`,
     token,
     { method: "POST", body: JSON.stringify({ emoji }) },
+  );
+}
+
+export async function editMessage(
+  token: string,
+  chatId: string,
+  messageId: string,
+  content: string,
+) {
+  return authed<Message>(
+    `/chats/${encodeURIComponent(chatId)}/messages/${encodeURIComponent(messageId)}`,
+    token,
+    { method: "PATCH", body: JSON.stringify({ content }) },
+  );
+}
+
+export async function deleteMessage(
+  token: string,
+  chatId: string,
+  messageId: string,
+) {
+  return authed<{ ok: true }>(
+    `/chats/${encodeURIComponent(chatId)}/messages/${encodeURIComponent(messageId)}`,
+    token,
+    { method: "DELETE" },
   );
 }
 

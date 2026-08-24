@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Hash, PanelRightOpen, Pin, Search, Smile, X } from "lucide-react";
+import { Edit, Hash, LogOut, PanelRightOpen, Pin, Search, Settings, Smile, X } from "lucide-react";
 import type { ForwardDestination, Message, User } from "../types";
 import { Avatar } from "./Avatar";
 import { EmojiGifPicker } from "./EmojiGifPicker";
 import { ForwardMessageModal } from "./ForwardMessageModal";
 import { MessageItem } from "./MessageItem";
 import { PinnedMessagesModal } from "./PinnedMessagesModal";
-import { buildForwardContent, buildReplyHighlightSet, enrichMessageReply } from "../lib/message-utils";
+import { buildForwardContent, enrichMessageReply, formatDateSeparator, getMessageTime, isSameCalendarDay, shouldCompactMessage } from "../lib/message-utils";
 
 interface ChatViewProps {
   chatId: string;
@@ -18,12 +18,13 @@ interface ChatViewProps {
   messages: Message[];
   authorMap: Record<string, User>;
   placeholder: string;
-  onSend: (content: string, replyToId?: string) => void;
+  onSend: (content: string, replyToId?: string, embed?: { type: string; url: string }) => void;
   emptyMessage?: string;
   searchQuery?: string;
   showProfileToggle?: boolean;
   onShowProfile?: () => void;
   showHeaderActions?: boolean;
+  showMessageSearch?: boolean;
   onSearchClick?: () => void;
   headerSearchActive?: boolean;
   pinnedIds?: string[];
@@ -32,6 +33,11 @@ interface ChatViewProps {
   onReact: (messageId: string, emoji: string) => void;
   forwardDestinations: ForwardDestination[];
   onForward: (content: string, dest: ForwardDestination) => void;
+  onEdit?: (messageId: string, newContent: string) => Promise<void>;
+  onDelete?: (messageId: string) => Promise<void>;
+  showGroupSettings?: boolean;
+  onLeaveGroup?: () => void;
+  onEditGroupName?: (newName: string) => Promise<void>;
 }
 
 export function ChatView({
@@ -39,7 +45,6 @@ export function ChatView({
   title,
   subtitle,
   avatar,
-  status,
   currentUser,
   messages,
   authorMap,
@@ -50,6 +55,7 @@ export function ChatView({
   showProfileToggle,
   onShowProfile,
   showHeaderActions = true,
+  showMessageSearch = true,
   onSearchClick,
   headerSearchActive,
   pinnedIds = [],
@@ -58,6 +64,11 @@ export function ChatView({
   onReact,
   forwardDestinations,
   onForward,
+  onEdit,
+  onDelete,
+  showGroupSettings,
+  onLeaveGroup,
+  onEditGroupName,
 }: ChatViewProps) {
   const [input, setInput] = useState("");
   const [replyTo, setReplyTo] = useState<Message | null>(null);
@@ -67,6 +78,12 @@ export function ChatView({
   const [forwardMsg, setForwardMsg] = useState<Message | null>(null);
   const [inlineSearchOpen, setInlineSearchOpen] = useState(false);
   const [inlineSearch, setInlineSearch] = useState("");
+  const [editingMsg, setEditingMsg] = useState<Message | null>(null);
+  const [editContent, setEditContent] = useState("");
+  const [groupSettingsOpen, setGroupSettingsOpen] = useState(false);
+  const [editingGroupName, setEditingGroupName] = useState(false);
+  const [newGroupName, setNewGroupName] = useState("");
+  const [error, setError] = useState<string | null>(null);
   const pickerAnchorRef = useRef<HTMLDivElement>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
   const firstMatchRef = useRef<HTMLDivElement>(null);
@@ -95,8 +112,6 @@ export function ChatView({
     if (!query) return enrichedMessages;
     return enrichedMessages.filter((m) => m.content.toLowerCase().includes(query));
   }, [enrichedMessages, query]);
-
-  const replyHighlightSet = useMemo(() => buildReplyHighlightSet(enrichedMessages), [enrichedMessages]);
 
   const pinnedMessages = useMemo(
     () => pinnedIds.map((id) => enrichedMessages.find((m) => m.id === id)).filter(Boolean) as Message[],
@@ -161,6 +176,8 @@ export function ChatView({
     setInput("");
     setReplyTo(null);
     setForwardMsg(null);
+    setEditingMsg(null);
+    setEditContent("");
   }, [chatId]);
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -173,6 +190,14 @@ export function ChatView({
     requestAnimationFrame(scrollToBottom);
   };
 
+  const handleGifSubmit = (gifUrl: string) => {
+    onSend("", replyTo?.id, { type: 'gif', url: gifUrl });
+    setReplyTo(null);
+    setPickerOpen(false);
+    stickToBottomRef.current = true;
+    requestAnimationFrame(scrollToBottom);
+  };
+
   const handleEmoji = (emoji: string) => {
     setInput((prev) => prev + emoji);
     setPickerOpen(false);
@@ -180,9 +205,7 @@ export function ChatView({
   };
 
   const handleGif = (url: string) => {
-    onSend(url, replyTo?.id);
-    setReplyTo(null);
-    setPickerOpen(false);
+    handleGifSubmit(url);
   };
 
   const togglePicker = (tab: "emoji" | "gif") => {
@@ -195,7 +218,12 @@ export function ChatView({
   };
 
   const handlePin = async (msg: Message) => {
-    await onPin(msg.id);
+    try {
+      await onPin(msg.id);
+    } catch (error) {
+      setError(error instanceof Error ? error.message : 'Mesaj sabitlenirken hata oluştu');
+      setTimeout(() => setError(null), 3000);
+    }
   };
 
   const handleUnpin = async (messageId: string) => {
@@ -224,6 +252,47 @@ export function ChatView({
     setForwardMsg(null);
   };
 
+  const handleEdit = (msg: Message) => {
+    setEditingMsg(msg);
+    setEditContent(msg.content);
+    setReplyTo(null);
+    setTimeout(() => inputRef.current?.focus(), 0);
+  };
+
+  const handleDelete = async (msg: Message) => {
+    if (onDelete) {
+      await onDelete(msg.id);
+    }
+  };
+
+  const handleEditSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingMsg || !editContent.trim() || !onEdit) return;
+    await onEdit(editingMsg.id, editContent.trim());
+    setEditingMsg(null);
+    setEditContent("");
+  };
+
+  const handleEditCancel = () => {
+    setEditingMsg(null);
+    setEditContent("");
+  };
+
+  const handleLeaveGroup = () => {
+    if (onLeaveGroup && confirm("Gruptan ayrılmak istediğine emin misin?")) {
+      onLeaveGroup();
+      setGroupSettingsOpen(false);
+    }
+  };
+
+  const handleEditGroupName = async () => {
+    if (onEditGroupName && newGroupName.trim()) {
+      await onEditGroupName(newGroupName.trim());
+      setEditingGroupName(false);
+      setNewGroupName("");
+    }
+  };
+
   function highlightContent(content: string) {
     if (!query) return content;
     const parts = content.split(new RegExp(`(${escapeRegExp(query)})`, "gi"));
@@ -244,13 +313,38 @@ export function ChatView({
     <div className="hiqu-main flex flex-1 flex-col">
       <header className="flex h-12 shrink-0 items-center gap-3 border-b border-hiqu-border/60 px-4 shadow-sm">
         {avatar ? (
-          <Avatar src={avatar} alt={title} size="sm" status={status} />
+          <Avatar src={avatar} alt={title} size="sm" />
         ) : (
           <Hash className="size-5 text-hiqu-muted" />
         )}
         <div className="min-w-0 flex-1">
-          <span className="font-semibold">{title}</span>
-          {subtitle && <p className="text-xs text-hiqu-muted">{subtitle}</p>}
+          {editingGroupName ? (
+            <div className="flex items-center gap-2">
+              <input
+                type="text"
+                value={newGroupName}
+                onChange={(e) => setNewGroupName(e.target.value)}
+                className="flex-1 rounded bg-hiqu-elevated px-2 py-1 text-sm text-hiqu-text outline-none ring-1 ring-hiqu-border/60 focus:ring-hiqu-accent/50"
+                autoFocus
+                onBlur={() => {
+                  if (newGroupName.trim()) handleEditGroupName();
+                  else setEditingGroupName(false);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") handleEditGroupName();
+                  if (e.key === "Escape") {
+                    setEditingGroupName(false);
+                    setNewGroupName("");
+                  }
+                }}
+              />
+            </div>
+          ) : (
+            <>
+              <span className="font-semibold">{title}</span>
+              {subtitle && <p className="text-xs text-hiqu-muted">{subtitle}</p>}
+            </>
+          )}
         </div>
 
         <div className="flex items-center gap-1">
@@ -263,10 +357,47 @@ export function ChatView({
               >
                 <Pin className="size-[18px]" />
               </HeaderIconBtn>
-              <HeaderIconBtn title="Mesajlarda ara" active={searchActive} onClick={handleSearchClick}>
-                <Search className="size-[18px]" />
-              </HeaderIconBtn>
+              {showMessageSearch && (
+                <HeaderIconBtn title="Mesajlarda ara" active={searchActive} onClick={handleSearchClick}>
+                  <Search className="size-[18px]" />
+                </HeaderIconBtn>
+              )}
             </>
+          )}
+          {showGroupSettings && (
+            <div className="relative">
+              <HeaderIconBtn
+                title="Grup Ayarları"
+                active={groupSettingsOpen}
+                onClick={() => setGroupSettingsOpen(!groupSettingsOpen)}
+              >
+                <Settings className="size-[18px]" />
+              </HeaderIconBtn>
+              {groupSettingsOpen && (
+                <div className="absolute right-0 top-full z-20 mt-1 min-w-[180px] overflow-hidden rounded-md border border-hiqu-border/60 bg-hiqu-elevated py-1 shadow-xl">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingGroupName(true);
+                      setNewGroupName(title);
+                      setGroupSettingsOpen(false);
+                    }}
+                    className="flex w-full items-center gap-2.5 px-3 py-2 text-sm text-hiqu-text hover:bg-hiqu-hover"
+                  >
+                    <Edit className="size-4 text-hiqu-icon-muted" />
+                    Grup İsmini Düzenle
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleLeaveGroup}
+                    className="flex w-full items-center gap-2.5 px-3 py-2 text-sm text-red-500 hover:bg-red-500/10"
+                  >
+                    <LogOut className="size-4 text-hiqu-icon-muted" />
+                    Gruptan Ayrıl
+                  </button>
+                </div>
+              )}
+            </div>
           )}
           {showProfileToggle && onShowProfile && (
             <HeaderIconBtn title="Kullanıcı profilini göster" onClick={onShowProfile}>
@@ -289,6 +420,12 @@ export function ChatView({
         </div>
       )}
 
+      {error && (
+        <div className="mx-4 mt-2 rounded-md border border-red-500/50 bg-red-500/10 px-3 py-2 text-sm text-red-400">
+          {error}
+        </div>
+      )}
+
       <div ref={messagesRef} className="hiqu-messages-scroll flex-1 overflow-y-auto px-4 py-4">
         {query && visibleMessages.length === 0 && (
           <p className="py-8 text-center text-sm text-hiqu-muted">
@@ -298,7 +435,7 @@ export function ChatView({
 
         {!query && messages.length === 0 && (
           <div className="flex h-full flex-col items-center justify-center text-hiqu-muted">
-            {avatar && <Avatar src={avatar} alt={title} size="lg" status={status} />}
+            {avatar && <Avatar src={avatar} alt={title} size="lg" />}
             {!avatar && (
               <div className="flex size-16 items-center justify-center rounded-full bg-hiqu-panel text-3xl">
                 #
@@ -311,10 +448,11 @@ export function ChatView({
 
         {visibleMessages.map((msg, index) => {
           const isMe = msg.authorId === "me" || msg.authorId === currentUser.id;
-          const author = isMe ? currentUser : authorMap[msg.authorId];
+          const author = isMe ? currentUser : (msg.author || authorMap[msg.authorId]);
           const prev = visibleMessages[index - 1];
           const authorKey = (id: string) => (id === "me" || id === currentUser.id ? currentUser.id : id);
-          const compact = prev ? authorKey(prev.authorId) === authorKey(msg.authorId) : false;
+          const compact = shouldCompactMessage(prev, msg, authorKey);
+          const showDateSeparator = !prev || !isSameCalendarDay(prev, msg);
           const isFirstMatch = query && index === 0;
 
           return (
@@ -325,6 +463,9 @@ export function ChatView({
                 if (isFirstMatch) firstMatchRef.current = el;
               }}
             >
+              {showDateSeparator && (
+                <DateSeparator label={formatDateSeparator(getMessageTime(msg))} />
+              )}
               <MessageItem
                 msg={msg}
                 compact={compact}
@@ -332,14 +473,18 @@ export function ChatView({
                 author={author}
                 authorMap={authorMap}
                 currentUserId={currentUser.id}
-                highlighted={replyHighlightSet.has(msg.id)}
                 isFirst={index === 0}
                 highlightContent={highlightContent}
-                onReply={setReplyTo}
+                onReply={(msg) => {
+                  setReplyTo(msg);
+                  setTimeout(() => inputRef.current?.focus(), 0);
+                }}
                 onPin={handlePin}
                 onReact={(m, emoji) => onReact(m.id, emoji)}
                 onForward={setForwardMsg}
                 onJumpToReply={jumpToMessage}
+                onEdit={onEdit ? handleEdit : undefined}
+                onDelete={onDelete ? handleDelete : undefined}
               />
             </div>
           );
@@ -354,7 +499,7 @@ export function ChatView({
             <p className="text-xs font-semibold text-hiqu-accent">
               {replyTo.authorId === "me" || replyTo.authorId === currentUser.id
                 ? currentUser.name
-                : authorMap[replyTo.authorId]?.name ?? "Bilinmeyen"}
+                : replyTo.author?.name ?? authorMap[replyTo.authorId]?.name ?? "Bilinmeyen"}
               {" "}mesajına yanıt
             </p>
             <p className="truncate text-xs text-hiqu-muted">{replyTo.content}</p>
@@ -365,14 +510,27 @@ export function ChatView({
         </div>
       )}
 
-      <form className="shrink-0 px-4 pb-4 pt-1" onSubmit={handleSubmit}>
-        <div className={`hiqu-chat-input flex items-center gap-2 px-3 py-2 ${replyTo ? "rounded-t-none" : ""}`}>
+      {editingMsg && (
+        <div className="mx-4 mb-1 flex items-center gap-2 rounded-t-lg border border-b-0 border-hiqu-border/60 bg-hiqu-elevated/90 px-3 py-2 text-sm">
+          <Edit className="size-4 text-hiqu-accent" />
+          <div className="min-w-0 flex-1">
+            <p className="text-xs font-semibold text-hiqu-accent">Mesajı Düzenle</p>
+            <p className="truncate text-xs text-hiqu-muted">{editingMsg.content}</p>
+          </div>
+          <button type="button" onClick={handleEditCancel} className="text-hiqu-muted hover:text-hiqu-text">
+            <X className="size-4" />
+          </button>
+        </div>
+      )}
+
+      <form className="shrink-0 px-4 pb-4 pt-1" onSubmit={editingMsg ? handleEditSubmit : handleSubmit}>
+        <div className={`hiqu-chat-input flex items-center gap-2 px-3 py-2 ${replyTo || editingMsg ? "rounded-t-none" : ""}`}>
           <input
             ref={inputRef}
             type="text"
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            placeholder={replyTo ? "Yanıtını yaz..." : placeholder}
+            value={editingMsg ? editContent : input}
+            onChange={(e) => editingMsg ? setEditContent(e.target.value) : setInput(e.target.value)}
+            placeholder={editingMsg ? "Mesajı düzenle..." : replyTo ? "Yanıtını yaz..." : placeholder}
             className="flex-1 bg-transparent text-sm text-hiqu-text outline-none"
           />
           <div ref={pickerAnchorRef} className="relative flex shrink-0 items-center gap-0.5">
@@ -384,6 +542,7 @@ export function ChatView({
               onClose={() => setPickerOpen(false)}
               onEmojiSelect={handleEmoji}
               onGifSelect={handleGif}
+              emojiOnly={false}
             />
             <button
               type="button"
@@ -434,6 +593,16 @@ export function ChatView({
         onClose={() => setForwardMsg(null)}
         onSelect={handleForwardSelect}
       />
+    </div>
+  );
+}
+
+function DateSeparator({ label }: { label: string }) {
+  return (
+    <div className="relative my-4 flex items-center">
+      <div className="h-px flex-1 bg-hiqu-border/60" />
+      <span className="mx-4 shrink-0 text-xs font-semibold text-hiqu-muted">{label}</span>
+      <div className="h-px flex-1 bg-hiqu-border/60" />
     </div>
   );
 }

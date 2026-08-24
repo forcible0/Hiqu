@@ -1,6 +1,7 @@
-import { PanelRightClose, Search } from "lucide-react";
+import { PanelRightClose, Search, Phone } from "lucide-react";
 import type { User } from "../types";
 import { Avatar } from "./Avatar";
+import { useWebRTC } from "../context/WebRTCContext";
 
 interface ProfileSidebarProps {
   user: User;
@@ -11,6 +12,15 @@ interface ProfileSidebarProps {
 }
 
 export function ProfileSidebar({ user, searchQuery, onSearchChange, onHide, onViewFullProfile }: ProfileSidebarProps) {
+  const { startCall } = useWebRTC();
+  const currentUser = JSON.parse(localStorage.getItem('currentUser') || '{}');
+
+  const handleCall = () => {
+    if (user.id !== currentUser.id) {
+      startCall(user.id);
+    }
+  };
+
   const bannerStyle = user.banner
     ? { backgroundImage: `url(${user.banner})` }
     : user.accentColor
@@ -81,13 +91,25 @@ export function ProfileSidebar({ user, searchQuery, onSearchChange, onHide, onVi
       </div>
 
       <div className="shrink-0 border-t border-hiqu-border/40 p-3">
-        <button
-          type="button"
-          onClick={onViewFullProfile}
-          className="w-full rounded-md bg-hiqu-elevated py-2.5 text-sm font-medium text-hiqu-text transition-colors hover:bg-hiqu-hover"
-        >
-          Tam Profili Gör
-        </button>
+        <div className="flex gap-2">
+          <button
+            type="button"
+            onClick={onViewFullProfile}
+            className="flex-1 rounded-md bg-hiqu-elevated py-2.5 text-sm font-medium text-hiqu-text transition-colors hover:bg-hiqu-hover"
+          >
+            Tam Profili Gör
+          </button>
+          {user.id !== currentUser.id && (
+            <button
+              type="button"
+              onClick={handleCall}
+              className="flex size-10 items-center justify-center rounded-md bg-hiqu-elevated text-hiqu-muted transition-colors hover:bg-hiqu-accent hover:text-white"
+              title="Sesli arama"
+            >
+              <Phone className="size-5" />
+            </button>
+          )}
+        </div>
       </div>
     </aside>
   );

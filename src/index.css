@@ -24,27 +24,8 @@
   --color-hiqu-icon-muted: #b4bcc8;
   --color-hiqu-panel-gradient: none;
   --color-hiqu-icon-muted: #b4bcc8;
-  --color-hiqu-reply-highlight: rgba(90, 163, 201, 0.1);
-  --color-hiqu-reply-highlight-hover: rgba(90, 163, 201, 0.14);
   --color-hiqu-message-hover: rgba(0, 0, 0, 0.1);
-  --font-sans: "Figtree", "Inter", "Segoe UI", system-ui, sans-serif;
-}
-
-@font-face {
-  font-family: "Figtree";
-  font-style: normal;
-  font-weight: 300 900;
-  font-display: swap;
-  src: url("https://fonts.gstatic.com/s/figtree/v9/_Xms-HUzqDCFdgfMs6M9maAR.woff2") format("woff2");
-}
-
-@font-face {
-  font-family: "Inter";
-  font-style: normal;
-  font-weight: 400 700;
-  font-display: swap;
-  src: url("https://fonts.gstatic.com/s/inter/v18/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuLyfAZ9hiJ-Ek-_EeA.woff2")
-    format("woff2");
+  --font-sans: "Segoe UI", system-ui, sans-serif;
 }
 
 * {
@@ -181,14 +162,6 @@ body {
 
 .hiqu-messages-scroll {
   overflow-anchor: none;
-}
-
-.hiqu-msg-reply-highlight {
-  background: var(--color-hiqu-reply-highlight);
-}
-
-.hiqu-msg-reply-highlight:hover {
-  background: var(--color-hiqu-reply-highlight-hover);
 }
 
 input[type="range"] {

@@ -1,15 +1,16 @@
 import {
   Copy,
+  Edit,
   Forward,
   MoreHorizontal,
   Pin,
   Reply,
-  SmilePlus,
+  Trash2,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { Message, User } from "../types";
+import { formatMessageTimestamp, getMessageTime } from "../lib/message-utils";
 import { Avatar } from "./Avatar";
-import { EmojiGifPicker } from "./EmojiGifPicker";
 
 interface MessageItemProps {
   msg: Message;
@@ -18,7 +19,6 @@ interface MessageItemProps {
   author?: User;
   authorMap: Record<string, User>;
   currentUserId: string;
-  highlighted: boolean;
   isFirst: boolean;
   highlightContent: (content: string) => React.ReactNode;
   onReply: (msg: Message) => void;
@@ -26,6 +26,8 @@ interface MessageItemProps {
   onReact: (msg: Message, emoji: string) => void;
   onForward: (msg: Message) => void;
   onJumpToReply?: (messageId: string) => void;
+  onEdit?: (msg: Message) => void;
+  onDelete?: (msg: Message) => void;
 }
 
 export function MessageItem({
@@ -35,7 +37,6 @@ export function MessageItem({
   author,
   authorMap,
   currentUserId,
-  highlighted,
   isFirst,
   highlightContent,
   onReply,
@@ -43,6 +44,8 @@ export function MessageItem({
   onReact,
   onForward,
   onJumpToReply,
+  onEdit,
+  onDelete,
 }: MessageItemProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [reactionPickerOpen, setReactionPickerOpen] = useState(false);
@@ -58,6 +61,15 @@ export function MessageItem({
     return () => document.removeEventListener("mousedown", close);
   }, [menuOpen]);
 
+  useEffect(() => {
+    if (!reactionPickerOpen) return;
+    const close = (e: MouseEvent) => {
+      if (reactionAnchorRef.current && !reactionAnchorRef.current.contains(e.target as Node)) setReactionPickerOpen(false);
+    };
+    document.addEventListener("mousedown", close);
+    return () => document.removeEventListener("mousedown", close);
+  }, [reactionPickerOpen]);
+
   const copyText = async () => {
     await navigator.clipboard.writeText(msg.content);
     setMenuOpen(false);
@@ -65,6 +77,16 @@ export function MessageItem({
 
   const handlePin = () => {
     onPin(msg);
+    setMenuOpen(false);
+  };
+
+  const handleEdit = () => {
+    onEdit?.(msg);
+    setMenuOpen(false);
+  };
+
+  const handleDelete = () => {
+    onDelete?.(msg);
     setMenuOpen(false);
   };
 
@@ -81,25 +103,28 @@ export function MessageItem({
       })
       .join(", ");
 
+  const replyAuthor =
+    msg.replyTo &&
+    (msg.replyTo.authorId === "me" || msg.replyTo.authorId === currentUserId
+      ? authorMap[currentUserId]
+      : authorMap[msg.replyTo.authorId === "me" ? currentUserId : msg.replyTo.authorId]);
+
+  const timestamp = formatMessageTimestamp(getMessageTime(msg));
+
   return (
     <div
-      className={`group/msg relative -mx-2 px-2 ${
-        highlighted ? "hiqu-msg-reply-highlight" : "hover:bg-[var(--color-hiqu-message-hover)]"
-      } ${compact ? "py-[1px]" : isFirst ? "pb-[1px] pt-2" : "mt-[1.0625rem] pb-[1px]"}`}
+      className={`group/msg relative -mx-2 px-2 hover:bg-[var(--color-hiqu-message-hover)] ${
+        compact ? "py-[1px]" : isFirst ? "pb-[1px] pt-2" : "mt-[1.0625rem] pb-[1px]"
+      }`}
     >
-      {compact && (
-        <span className="pointer-events-none absolute -left-1 top-1/2 hidden -translate-y-1/2 text-[10px] leading-none text-hiqu-muted group-hover/msg:block">
-          {msg.timestamp}
-        </span>
-      )}
-
       <div
         className={`absolute -top-3 right-2 z-10 hidden items-center gap-0.5 rounded-md border border-hiqu-border/60 bg-hiqu-elevated p-0.5 shadow-lg group-hover/msg:flex ${
           menuOpen || reactionPickerOpen ? "!flex" : ""
         }`}
       >
         <div ref={reactionAnchorRef} className="relative">
-          <EmojiGifPicker
+          {/* Reaction picker disabled for now */}
+          {/* <EmojiGifPicker
             open={reactionPickerOpen}
             tab="emoji"
             emojiOnly
@@ -115,7 +140,7 @@ export function MessageItem({
             active={reactionPickerOpen}
           >
             <SmilePlus className="size-4" />
-          </ToolbarBtn>
+          </ToolbarBtn> */}
         </div>
         <ToolbarBtn title="Yanıtla" onClick={() => onReply(msg)}>
           <Reply className="size-4" />
@@ -132,9 +157,19 @@ export function MessageItem({
               <MenuRow icon={Copy} onClick={copyText}>
                 Metni Kopyala
               </MenuRow>
+              {isMe && onEdit && (
+                <MenuRow icon={Edit} onClick={handleEdit}>
+                  Mesajı Düzenle
+                </MenuRow>
+              )}
               <MenuRow icon={Pin} onClick={handlePin}>
                 Mesajı Sabitle
               </MenuRow>
+              {isMe && onDelete && (
+                <MenuRow icon={Trash2} onClick={handleDelete} className="text-red-500 hover:bg-red-500/10">
+                  Mesajı Sil
+                </MenuRow>
+              )}
             </div>
           )}
         </div>
@@ -143,7 +178,7 @@ export function MessageItem({
       <div className={`flex ${compact ? "pl-[56px]" : "gap-4"}`}>
         {!compact &&
           (author ? (
-            <Avatar src={author.avatar} alt={author.name} size="md" status={author.status} className="mt-0.5" />
+            <Avatar src={author.avatar} alt={author.name} size="md" className="mt-0.5" />
           ) : (
             <div className="w-10 shrink-0" />
           ))}
@@ -154,9 +189,7 @@ export function MessageItem({
               <span className={`text-base font-medium ${isMe ? "text-hiqu-text" : "text-hiqu-accent"}`}>
                 {author?.name ?? (isMe ? "Sen" : "Bilinmeyen")}
               </span>
-              <span className="text-xs text-hiqu-muted opacity-0 transition-opacity group-hover/msg:opacity-100">
-                {msg.timestamp}
-              </span>
+              <span className="text-xs text-hiqu-muted">{timestamp}</span>
             </div>
           )}
 
@@ -164,12 +197,18 @@ export function MessageItem({
             <button
               type="button"
               onClick={() => onJumpToReply?.(msg.replyTo!.id)}
-              className="mb-1 flex max-w-md items-start gap-2 rounded-sm border-l-2 border-hiqu-accent pl-2 text-left text-xs text-hiqu-muted hover:text-hiqu-text"
+              className="mb-1 flex min-w-0 max-w-md items-center gap-2 border-l-2 border-hiqu-muted/30 pl-2 text-left hover:bg-hiqu-hover/50"
             >
-              <Reply className="mt-0.5 size-3 shrink-0 text-hiqu-accent" />
-              <span className="min-w-0">
-                <span className="font-semibold text-hiqu-accent">{msg.replyTo.authorName}</span>
-                <span className="ml-1 truncate">{msg.replyTo.content}</span>
+              <div className="flex shrink-0 items-center gap-1.5">
+                {replyAuthor && (
+                  <Avatar src={replyAuthor.avatar} alt={replyAuthor.name} size="xs" className="shrink-0" />
+                )}
+                <span className="text-xs font-medium text-hiqu-accent">
+                  {msg.replyTo.authorName}
+                </span>
+              </div>
+              <span className="min-w-0 truncate text-xs text-hiqu-muted">
+                {msg.replyTo.content}
               </span>
             </button>
           )}
@@ -258,16 +297,18 @@ function MenuRow({
   icon: Icon,
   children,
   onClick,
+  className,
 }: {
   icon: typeof Copy;
   children: React.ReactNode;
   onClick: () => void;
+  className?: string;
 }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className="flex w-full items-center gap-2.5 px-3 py-2 text-sm text-hiqu-text hover:bg-hiqu-hover"
+      className={`flex w-full items-center gap-2.5 px-3 py-2 text-sm text-hiqu-text hover:bg-hiqu-hover ${className || ""}`}
     >
       <Icon className="size-4 text-hiqu-icon-muted" />
       {children}

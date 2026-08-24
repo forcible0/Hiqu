@@ -10,6 +10,8 @@ import { ProfileSidebar } from "./components/ProfileSidebar";
 import { FullProfileModal } from "./components/FullProfileModal";
 import { ServerSidebar } from "./components/ServerSidebar";
 import { AppProvider, useApp } from "./context/AppContext";
+import { WebRTCProvider } from "./context/WebRTCContext";
+import { VoiceCallModal } from "./components/VoiceCallModal";
 import type { ForwardDestination, User, UserProfileDetails } from "./types";
 import * as api from "./api/client";
 
@@ -150,6 +152,7 @@ function AppContent() {
             activeChannelId={app.activeChannelId}
             currentUser={app.currentUser}
             isOwner={activeServer.ownerId === app.currentUser.id}
+            isModerator={activeServer.myRole === 'owner' || activeServer.myRole === 'moderator'}
             onSelectChannel={app.openChannel}
             onCreateChannel={() => app.setActiveModal("createChannel")}
             onServerSettings={openServerSettings}
@@ -200,11 +203,11 @@ function AppContent() {
             messages={app.dmMessages[activeDmUser.id] ?? []}
             authorMap={authorMap}
             placeholder={`@${activeDmUser.username} kullanıcısına mesaj`}
-            onSend={(c, replyToId) => app.sendDm(activeDmUser.id, c, replyToId)}
+            onSend={(c, replyToId, embed) => app.sendDm(activeDmUser.id, c, replyToId, embed)}
             emptyMessage={`${activeDmUser.name} ile sohbetin başlangıcı.`}
             searchQuery={messageSearch}
             headerSearchActive={profileSidebarOpen}
-            onSearchClick={() => setProfileSidebarOpen(true)}
+            showMessageSearch={false}
             showProfileToggle={!profileSidebarOpen}
             onShowProfile={() => setProfileSidebarOpen(true)}
             pinnedIds={app.chatPins[`dm-${activeDmUser.id}`] ?? []}
@@ -213,6 +216,8 @@ function AppContent() {
             onReact={(id, emoji) => app.toggleReaction(`dm-${activeDmUser.id}`, id, emoji)}
             forwardDestinations={forwardDestinations}
             onForward={app.forwardMessage}
+            onEdit={(id, content) => app.editMessage(`dm-${activeDmUser.id}`, id, content)}
+            onDelete={(id) => app.deleteMessage(`dm-${activeDmUser.id}`, id)}
           />
         )}
 
@@ -227,7 +232,7 @@ function AppContent() {
             messages={app.groupDmMessages[activeGroup.id] ?? []}
             authorMap={authorMap}
             placeholder={`${activeGroup.name} grubuna mesaj`}
-            onSend={(c, replyToId) => app.sendGroupDm(activeGroup.id, c, replyToId)}
+            onSend={(c, replyToId, embed) => app.sendGroupDm(activeGroup.id, c, replyToId, embed)}
             emptyMessage={`${activeGroup.name} grubunun başlangıcı.`}
             pinnedIds={app.chatPins[`group-${activeGroup.id}`] ?? []}
             onPin={(id) => app.pinMessage(`group-${activeGroup.id}`, id)}
@@ -235,6 +240,11 @@ function AppContent() {
             onReact={(id, emoji) => app.toggleReaction(`group-${activeGroup.id}`, id, emoji)}
             forwardDestinations={forwardDestinations}
             onForward={app.forwardMessage}
+            onEdit={(id, content) => app.editMessage(`group-${activeGroup.id}`, id, content)}
+            onDelete={(id) => app.deleteMessage(`group-${activeGroup.id}`, id)}
+            showGroupSettings
+            onLeaveGroup={() => alert("Grup ayrılma özelliği backend'e eklenmeli")}
+            onEditGroupName={async (newName) => app.updateGroupDm(activeGroup.id, newName)}
           />
         )}
 
@@ -247,7 +257,7 @@ function AppContent() {
             messages={app.channelMessages[activeChannel.id] ?? []}
             authorMap={authorMap}
             placeholder={`#${activeChannel.name} kanalına mesaj`}
-            onSend={(c, replyToId) => app.sendChannelMessage(activeChannel.id, c, replyToId)}
+            onSend={(c, replyToId, embed) => app.sendChannelMessage(activeChannel.id, c, replyToId, embed)}
             emptyMessage={`#${activeChannel.name} kanalına hoş geldin!`}
             pinnedIds={app.chatPins[`channel-${activeChannel.id}`] ?? []}
             onPin={(id) => app.pinMessage(`channel-${activeChannel.id}`, id)}
@@ -255,6 +265,8 @@ function AppContent() {
             onReact={(id, emoji) => app.toggleReaction(`channel-${activeChannel.id}`, id, emoji)}
             forwardDestinations={forwardDestinations}
             onForward={app.forwardMessage}
+            onEdit={(id, content) => app.editMessage(`channel-${activeChannel.id}`, id, content)}
+            onDelete={(id) => app.deleteMessage(`channel-${activeChannel.id}`, id)}
           />
         )}
 
@@ -281,6 +293,10 @@ function AppContent() {
         {app.view === "channel" && app.activeServerId !== "home" && (
           <MembersSidebar members={app.serverMembers} />
         )}
+
+        {app.view === "group-dm" && activeGroup && (
+          <MembersSidebar members={activeGroup.members} />
+        )}
       </div>
       {fullProfileOpen && activeDmUser && (
         <FullProfileModal
@@ -302,6 +318,7 @@ function AppContent() {
         />
       )}
       <AppModals />
+      <VoiceCallModal />
     </>
   );
 }
@@ -309,7 +326,9 @@ function AppContent() {
 function App() {
   return (
     <AppProvider>
-      <AppContent />
+      <WebRTCProvider>
+        <AppContent />
+      </WebRTCProvider>
     </AppProvider>
   );
 }
