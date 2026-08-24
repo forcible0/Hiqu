@@ -1,49 +1,63 @@
 # Hiqu
 
-Gerçek kullanıcı hesapları, arkadaşlık sistemi ve yazılı sohbet ile Discord benzeri mesajlaşma uygulaması.
+Modern, gerçek zamanlı iletişim platformu. Sesli görüşme, yazılı sohbet ve sunucu yapısı ile birlikte çalışan kapsamlı mesajlaşma uygulaması.
 
-## Özellikler
+## 🎯 Özellikler
 
-- **Kayıt / Giriş** — E-posta, kullanıcı adı ve şifre ile hesap oluşturma
-- **Arkadaş sistemi** — İstek gönder, kabul et, reddet, engelle
-- **DM sohbet** — Arkadaşlarla gerçek zamanlı direkt mesaj
-- **Sunucular** — Oluştur, davet koduyla katıl, metin kanalları
-- **Kanal sohbeti** — Sunucu kanallarında gerçek zamanlı mesajlaşma
-- **Presence** — Çevrimiçi / boşta / rahatsız etmeyin durumları
+### İletişim
+- **Sesli Görüşme** — WebRTC tabanlı yüksek kaliteli sesli arama sistemi
+- **DM Sohbet** — Arkadaşlarla gerçek zamanlı özel mesajlaşma
+- **Sunucu Kanalları** — Topluluk odaklı çoklu kanal yapısı
+- **Gerçek Zamanlı** — Anlık mesaj teslimatı ve durum güncellemeleri
 
-## Başlatma
+### Sosyal
+- **Arkadaş Sistemi** — İstek gönderme, kabul etme, reddetme ve engelleme
+- **Presence Durumları** — Çevrimiçi, boşta, rahatsız etmeyin durumları
+- **Profil Yönetimi** — Kullanıcı adı, avatar ve profil ayarları
 
-```bash
-npm install
-npm run dev
-```
+### İçerik
+- **Emoji & GIF** — Zengin emoji kütüphanesi ve Giphy entegrasyonu
+- **Mesaj Reaksiyonları** — Mesajlara emoji ile tepki verme
+- **Mesaj Özellikleri** — İletme, sabitleme ve daha fazlası
 
-Tarayıcıda `http://localhost:5173` adresini açın.
+### Sunucu Yönetimi
+- **Sunucu Oluşturma** — Kişiselleştirilebilir sunucu yapısı
+- **Davet Sistemi** — Benzersiz davet kodları ile katılım
+- **Kanal Yönetimi** — Metin kanalları ve roller
 
-## Kullanım
+## 🚀 Gelecek Özellikler
 
-1. **Kayıt Ol** sekmesinden hesap oluştur
-2. Başka bir tarayıcı/sekmede ikinci hesap aç
-3. **Arkadaş Ekle** ile karşı tarafın kullanıcı adını gir
-4. Karşı taraf **Bekleyen** sekmesinden isteği kabul etsin
-5. DM veya sunucu kanallarından mesajlaş
+- **Video Görüşme** — Kamera destekli görüntülü arama
+- **Ekran Paylaşımı** — Toplantı ve işbirliği için ekran paylaşımı
+- **Dosya Paylaşımı** — Resim, belge ve medya dosyaları
+- **Sesli Kanallar** — Discord benzeri sesli kanal odaları
+- **Bot Sistemi** — Otomasyon ve moderasyon botları
+- **Tema Özelleştirme** — Koyu/açık mod ve özel temalar
+- **Mobil Uygulama** — iOS ve Android için native uygulama
+- **Bildirimler** — Push bildirim sistemi
+- **Arama & Filtreleme** — Gelişmiş mesaj ve kullanıcı arama
 
-### Sunucu
+## 🛠 Teknolojiler
 
-- **+** butonu → sunucu oluştur (otomatik `#general` kanalı)
-- **Pusula** butonu → davet kodu ile katıl
-- Ayarlardan davet kodunu paylaş
+**Frontend**
+- React 19 — Modern UI kütüphanesi
+- TypeScript — Tip güvenliği
+- Vite — Hızlı build sistemi
+- Tailwind CSS — Utility-first styling
+- WebRTC — Gerçek zamanlı sesli iletişim
 
-## Teknolojiler
+**Backend & Veritabanı**
+- Supabase — Bulut tabanlı veritabanı ve auth
+- Realtime subscriptions — Anlık veri senkronizasyonu
 
-**Frontend:** React, TypeScript, Vite, Tailwind CSS, Socket.io
+**Entegrasyonlar**
+- Giphy API — GIF ve sticker desteği
+- Emoji Mart — Zengin emoji kütüphanesi
 
-**Backend:** Node.js, Express, Socket.io, bcryptjs, JSON veritabanı
+## 📱 Proje Durumu
 
-## Scripts
+Hiqu aktif geliştirme aşamasında. Temel iletişim özellikleri tamamlanmış olup, sürekli yeni özellikler eklenmektedir.
 
-| Komut | Açıklama |
-|-------|----------|
-| `npm run dev` | Backend + frontend |
-| `npm run build` | Production build |
-| `npm run start` | Production backend |
+---
+
+**Developed by forcible0**
