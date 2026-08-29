@@ -899,23 +899,29 @@ export function AppProvider({ children }: { children: ReactNode }) {
           throw new Error('Kullanıcı bulunamadı');
         }
         
-        // Check if already friends
+        // Check if already friends or pending request exists
         const { data: existingFriend1 } = await supabase
           .from('friendships')
-          .select('id')
+          .select('id, status')
           .eq('requester_id', currentUser.id)
           .eq('addressee_id', user.id)
           .maybeSingle();
         
         const { data: existingFriend2 } = await supabase
           .from('friendships')
-          .select('id')
+          .select('id, status')
           .eq('requester_id', user.id)
           .eq('addressee_id', currentUser.id)
           .maybeSingle();
         
-        if (existingFriend1 || existingFriend2) {
-          throw new Error('Zaten arkadaşsınız');
+        const existingFriendship = existingFriend1 || existingFriend2;
+        
+        if (existingFriendship) {
+          if (existingFriendship.status === 'accepted') {
+            throw new Error('Zaten arkadaşsınız');
+          } else if (existingFriendship.status === 'pending') {
+            throw new Error('Zaten arkadaş isteği gönderilmiş');
+          }
         }
         
         // Send friend request
